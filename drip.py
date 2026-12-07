@@ -22,6 +22,10 @@ for it in sched['items']:
     if os.path.exists(dest): continue
     html = open(os.path.join(HERE, 'pages', it['slug'] + '.html')).read()
     html = html.replace('<!--ROBOTS-->\n', '<meta name="robots" content="noindex,nofollow">\n' if noindex else '')
+    sg = ''
+    try: sg = json.load(open(os.path.join(MAIN, 'signup.json'))).get('action', '')
+    except Exception: pass
+    html = html.replace('@@SIGNUP@@', sg) if sg else re.sub(r'<!--SIGNUP-->.*?<!--/SIGNUP-->', '', html, flags=re.S)
     html = html.replace('@@DATE@@', today.isoformat()).replace('@@DATELONG@@', f'{today.day} {today.strftime("%B %Y")}')
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     open(dest, 'w').write(html)
