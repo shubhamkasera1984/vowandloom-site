@@ -1,0 +1,32 @@
+name: Daily guide release
+on:
+  schedule:
+    - cron: '30 2 * * *'   # 08:00 India time
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: drip-queue
+          path: _queue
+      - name: Release due guides
+        run: python3 _queue/drip.py .
+      - name: Commit and push
+        run: |
+          rm -rf _queue
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to release"; exit 0; fi
+          git commit -m "Release scheduled guides"
+          git push
+      - name: Trigger Pages build
+        run: |
+          curl -s -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages/builds || true
